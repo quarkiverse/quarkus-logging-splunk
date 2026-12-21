@@ -7,6 +7,7 @@ package io.quarkiverse.logging.splunk;
 import static org.hamcrest.MatcherAssert.*;
 import static org.hamcrest.Matchers.*;
 import static org.mockserver.model.JsonBody.json;
+import static org.mockserver.model.JsonPathBody.jsonPath;
 import static org.mockserver.model.RegexBody.regex;
 
 import java.util.Arrays;
@@ -124,8 +125,10 @@ class LoggingSplunkNestedSerializationTest extends AbstractMockServerTest {
     void staticMetadataFields() {
         logger.warn("hello splunk");
         awaitMockServer();
-        httpServer.verify(requestToJsonEndpoint().withBody(
-                json("{ fields: { metadata-0: 'value0', metadata-1: 'value1' } }")));
+        // forced to use jsonPath as json() with a "fields" field is interpreted
+        // as a MULTIPART body by BodyMatching in MockServer >= 6.0
+        httpServer.verify(requestToJsonEndpoint()
+                .withBody(jsonPath("$[?(@.fields['metadata-0'] == 'value0' && @.fields['metadata-1'] == 'value1')]")));
     }
 
     @Test
