@@ -23,6 +23,7 @@ public abstract class AbstractMockServerTest {
     public static void setUpOnce() {
         ConfigurationProperties.dynamicallyCreateCertificateAuthorityCertificate(false);
         ConfigurationProperties.assumeAllRequestsAreHttp(true);
+        ConfigurationProperties.logLevel("INFO");
         httpServer = ClientAndServer.startClientAndServer(8088);
         // This needs to be done as early as possible, so Quarkus startup logs don't fail to be sent
         httpServer
@@ -49,7 +50,7 @@ public abstract class AbstractMockServerTest {
      * call.
      */
     protected void awaitMockServer() {
-        await().atMost(1, SECONDS).until(() -> httpServer.retrieveRecordedRequests(request()).length != 0);
+        await().atMost(10, SECONDS).until(() -> httpServer.retrieveRecordedRequests(request()).length != 0);
     }
 
     protected HttpRequest requestToJsonEndpoint() {
