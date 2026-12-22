@@ -1,6 +1,7 @@
 package io.quarkiverse.logging.splunk;
 
 import static org.mockserver.model.JsonBody.json;
+import static org.mockserver.model.JsonPathBody.jsonPath;
 import static org.mockserver.model.RegexBody.regex;
 
 import org.jboss.logging.MDC;
@@ -48,7 +49,9 @@ public class LoggingSplunkFlatSerializationTest extends AbstractMockServerTest {
     void eventHasSeverityMetadata() {
         logger.warn("hello splunk");
         awaitMockServer();
-        httpServer.verify(requestToJsonEndpoint().withBody(json("{ fields: { 'level': 'WARN' } }")));
+        // forced to use jsonPath as json() with a "fields" field is interpreted
+        // as a MULTIPART body by BodyMatching in MockServer >= 6.0
+        httpServer.verify(requestToJsonEndpoint().withBody(jsonPath("$[?(@.fields.level == 'WARN')]")));
     }
 
     @Test
@@ -56,8 +59,10 @@ public class LoggingSplunkFlatSerializationTest extends AbstractMockServerTest {
         logger.error("hello splunk", new RuntimeException("test exception"));
         awaitMockServer();
         httpServer.verify(requestToJsonEndpoint().withBody(regex(".*hello splunk.*")));
-        httpServer.verify(requestToJsonEndpoint().withBody(json(
-                "{ fields: { logger:'io.quarkiverse.logging.splunk.LoggingSplunkFlatSerializationTest', exception: 'test exception' }}")));
+        // forced to use jsonPath as json() with a "fields" field is interpreted
+        // as a MULTIPART body by BodyMatching in MockServer >= 6.0
+        httpServer.verify(requestToJsonEndpoint().withBody(jsonPath(
+                "$[?(@.fields.logger == 'io.quarkiverse.logging.splunk.LoggingSplunkFlatSerializationTest' && @.fields.exception == 'test exception')]")));
         httpServer.verify(requestToJsonEndpoint().withBody(regex(".*thread.*")));
     }
 
@@ -67,17 +72,21 @@ public class LoggingSplunkFlatSerializationTest extends AbstractMockServerTest {
         logger.warn("hello mdc");
         MDC.remove("mdc-key");
         awaitMockServer();
+        // forced to use jsonPath as json() with a "fields" field is interpreted
+        // as a MULTIPART body by BodyMatching in MockServer >= 6.0
         httpServer.verify(
                 requestToJsonEndpoint()
-                        .withBody(json("{ event: 'hello mdc', fields: { 'mdc-key': 'mdc-value' }}")));
+                        .withBody(jsonPath("$[?(@.event == 'hello mdc' && @.fields['mdc-key'] == 'mdc-value')]")));
     }
 
     @Test
     void staticMetadataFields() {
         logger.warn("hello splunk");
         awaitMockServer();
-        httpServer.verify(requestToJsonEndpoint().withBody(
-                json("{ fields: { metadata-0: 'value0', metadata-1: 'value1' } }")));
+        // forced to use jsonPath as json() with a "fields" field is interpreted
+        // as a MULTIPART body by BodyMatching in MockServer >= 6.0
+        httpServer.verify(requestToJsonEndpoint()
+                .withBody(jsonPath("$[?(@.fields['metadata-0'] == 'value0' && @.fields['metadata-1'] == 'value1')]")));
     }
 
     @Test

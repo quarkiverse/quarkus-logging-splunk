@@ -51,8 +51,8 @@
     </dependency>
     <dependency>
       <groupId>org.mock-server</groupId>
-      <artifactId>mockserver-netty</artifactId>
-      <version>5.15.0</version>
+      <artifactId>mockserver-netty-no-dependencies</artifactId>
+      <version>9.4.1</version>
       <scope>test</scope>
       <exclusions>
         <exclusion>
